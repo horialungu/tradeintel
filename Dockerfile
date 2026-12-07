@@ -5,12 +5,14 @@ WORKDIR /workspace
 COPY pom.xml .
 COPY discovery-server/pom.xml discovery-server/
 COPY gateway-service/pom.xml gateway-service/
+COPY user-service/pom.xml user-service/
 COPY commodity-service/pom.xml commodity-service/
 COPY rag-service/pom.xml rag-service/
 COPY assistant-service/pom.xml assistant-service/
 RUN mvn -B -q -pl ${MODULE} -am dependency:go-offline
 COPY discovery-server/src discovery-server/src
 COPY gateway-service/src gateway-service/src
+COPY user-service/src user-service/src
 COPY commodity-service/src commodity-service/src
 COPY rag-service/src rag-service/src
 COPY assistant-service/src assistant-service/src
