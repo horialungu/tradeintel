@@ -1,0 +1,46 @@
+## Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+## IDE
+.idea/
+*.iml
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.vscode/
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Logs
+*.log
+logs/
+
+## Node / Frontend
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dist/
+build/
+.env.local
+.env.*.local
+
+## Environment / secrets
+.env
+*.env
+
+## Docker
+docker-compose.override.yml
+## App data (runtime folders only; the CSV sample data under src/main/resources/data IS tracked)
+/data/
+rag-service/data/
+frontend/dist/
+
