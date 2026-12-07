@@ -18,6 +18,10 @@ spring:
             connect-timeout: 3000
             response-timeout: 90s   # LLM calls can be slow
           routes:
+            - id: user-service
+              uri: lb://user-service
+              predicates:
+                - Path=/api/auth/**
             - id: commodity-service
               uri: lb://commodity-service
               predicates:
@@ -46,7 +50,6 @@ management:
       exposure:
         include: health,info,prometheus
 
-# Simple stateless protection: every /api/** call needs this key in the X-API-Key header.
-# Leave empty to disable (local development only).
+# JWT verification. Must be the same value as user-service (JWT_SECRET), at least 32 characters.
 gateway:
-  api-key: ${GATEWAY_API_KEY:}
+  jwt-secret: ${JWT_SECRET:}
