@@ -21,6 +21,7 @@
     <modules>
         <module>discovery-server</module>
         <module>gateway-service</module>
+        <module>user-service</module>
         <module>commodity-service</module>
         <module>rag-service</module>
         <module>assistant-service</module>
@@ -30,6 +31,7 @@
         <java.version>21</java.version>
         <spring-cloud.version>2025.1.2</spring-cloud.version>
         <spring-ai.version>2.0.0</spring-ai.version>
+        <nimbus-jose-jwt.version>10.11</nimbus-jose-jwt.version>
     </properties>
 
     <dependencyManagement>
