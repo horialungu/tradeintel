@@ -4,15 +4,15 @@
 #>
 param([string]$Base = "http://localhost:8080")
 $root = Split-Path $PSScriptRoot -Parent
-$key = ((Get-Content "$root\.env" | Where-Object { $_ -match '^GATEWAY_API_KEY=' }) -split '=', 2)[1]
-$h = @{ 'X-API-Key' = $key }
+$key = & "$PSScriptRoot\login.ps1" -Base $Base   # JWT of the administrator account
+$h = @{ Authorization = "Bearer $key" }
 function Upload($path, $commodity) {
-  curl.exe -s -H "X-API-Key: $key" -F "file=@$path" --form-string "commodity=$commodity" --form-string "category=reference" `
+  curl.exe -s -H "Authorization: Bearer $key" -F "file=@$path" --form-string "commodity=$commodity" --form-string "category=reference" `
     --form-string "country=global" --form-string "sourceName=sample" --form-string "publicationYear=2024" "$Base/api/documents"
 }
 function Step($t) { "`n=== $t" }
 # Windows PowerShell 5.1 unrolls JSON arrays oddly in pipelines, so parse into a variable first.
-function GetJson($path) { $x = curl.exe -s -H "X-API-Key: $key" "$Base$path"; $x | ConvertFrom-Json }
+function GetJson($path) { $x = curl.exe -s -H "Authorization: Bearer $key" "$Base$path"; $x | ConvertFrom-Json }
 
 Step "Task 1: ingest every sample file (PDFs with a table and with two columns, plus text)"
 Get-ChildItem "$root\sample-docs" -File | ForEach-Object { "$($_.Name): " + (Upload $_.FullName 'demo') }
