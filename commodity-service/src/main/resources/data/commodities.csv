@@ -1,0 +1,11 @@
+slug,name,category,symbol,unit,description,hs_code
+"gold","Gold","Precious metals","XAU","troy oz","Reserve asset, investment, jewellery and industrial uses.","7108"
+"silver","Silver","Precious metals","XAG","troy oz","Used in electronics, photovoltaics, investment and industry.","7106"
+"platinum","Platinum","Precious metals","XPT","troy oz","Catalytic converters, automotive and industrial applications.","7110"
+"copper","Copper","Industrial metals","HG","metric ton","Electrification, infrastructure, construction and electronics.","7403"
+"crude-oil","Crude Oil","Energy","CL","barrel","Transport fuel, petrochemicals, industry and energy security.","2709"
+"natural-gas","Natural Gas","Energy","NG","MMBtu","Electricity generation, heating and industrial consumption.","2711"
+"wheat","Wheat","Agriculture","ZW","metric ton","Food, food security and agricultural trade.","1001"
+"corn","Corn (Maize)","Agriculture","ZC","metric ton","Food, animal feed and biofuels.","1005"
+"soybeans","Soybeans","Agriculture","ZS","metric ton","Food, animal feed, vegetable oils and processing.","1201"
+"aluminum","Aluminum","Industrial metals","ALI","metric ton","Transport, construction, packaging and energy sector.","7601"
