@@ -1,0 +1,82 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: rag-service
+  servlet:
+    multipart:
+      max-file-size: 30MB
+      max-request-size: 32MB
+  ai:
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          options:
+            model: ${GEMINI_MODEL:gemini-flash-lite-latest}
+            temperature: 0.0
+            max-output-tokens: 512
+        embedding:
+          api-key: ${GEMINI_API_KEY:}
+          text:
+            options:
+              model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    vectorstore:
+      qdrant:
+        host: ${QDRANT_HOST:localhost}
+        port: ${QDRANT_GRPC_PORT:6334}      # gRPC port (REST is 6333)
+        collection-name: ${QDRANT_COLLECTION:gti_documents}
+        initialize-schema: true
+        use-tls: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+app:
+  rag:
+    manifest-path: ${RAG_MANIFEST_PATH:./data/manifest.json}
+    uploads-path: ${RAG_UPLOADS_PATH:./data/uploads}   # originals kept so a re-index can re-embed them
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    chunking:
+      size-words: 180
+      overlap-words: 30
+    retrieval:
+      top-k: 20             # wide candidate set per query, reranked down to final-k
+      final-k: 5
+      # Below this best-match similarity the answer is "I don't know". It depends on the embedding model:
+      # re-justify it with GET /api/rag/eval whenever GEMINI_EMBEDDING_MODEL changes.
+      similarity-threshold: ${RAG_SIMILARITY_THRESHOLD:0.55}
+      stitch-radius: 1
+      stitch-token-budget: 2000
+    expansion:
+      enabled: true
+      variants: 3
+      timeout-ms: 6000
+    rerank:
+      enabled: true
+      timeout-ms: 8000
+    upload:
+      max-mb: 25
+      async-threshold-mb: 10
+    # Editable dictionary: the full form is appended after each acronym in the query.
+    acronyms:
+      HS: Harmonized System
+      FOB: Free on Board
+      CIF: Cost Insurance and Freight
+      LME: London Metal Exchange
+      WTO: World Trade Organization
+      OPEC: Organization of the Petroleum Exporting Countries
+      LNG: liquefied natural gas
+      EU: European Union
+      USD: US dollars
