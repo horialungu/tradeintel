@@ -38,7 +38,6 @@ export default function App() {
             <span className="avatar-sm">{user.username.slice(0, 1).toUpperCase()}</span>
             <span className="who">
               <strong>{user.username}</strong>
-              <span className={`role ${user.role.toLowerCase()}`}>{user.role === 'ADMIN' ? 'Administrator' : 'User'}</span>
             </span>
             <button className="ghost" onClick={logout}>Sign out</button>
           </div>
