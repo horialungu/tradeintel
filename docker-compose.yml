@@ -1,0 +1,152 @@
+# Global Trade Intelligence: Spring Boot + Spring AI microservices, Eureka, Gateway, Qdrant, PostgreSQL.
+#
+#   cp .env.example .env     # then set GEMINI_API_KEY, POSTGRES_PASSWORD, GATEWAY_API_KEY
+#   docker compose up --build -d
+#   docker compose ps
+name: gti
+
+x-java-env: &java-env
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
+  EUREKA_URL: "http://discovery-server:8761/eureka/"
+
+x-service: &service
+  restart: unless-stopped
+  networks: [gti-net]
+  mem_limit: 768m
+
+services:
+
+  # ----- Infrastructure -----
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks: [gti-net]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gti}
+      POSTGRES_USER: ${POSTGRES_USER:-gti}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"      # localhost only, for DBeaver/psql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    networks: [gti-net]
+    volumes:
+      - qdrantdata:/qdrant/storage
+    ports:
+      - "127.0.0.1:6333:6333"      # REST + dashboard (http://localhost:6333/dashboard)
+      - "127.0.0.1:6334:6334"      # gRPC, used by Spring AI
+
+  discovery-server:
+    <<: *service
+    build:
+      context: .
+      args: { MODULE: discovery-server }
+    image: gti/discovery-server:1.0.0
+    environment:
+      <<: *java-env
+    ports:
+      - "127.0.0.1:8761:8761"      # Eureka dashboard, localhost only
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8761' || exit 1"]
+      interval: 5s
+      retries: 30
+      start_period: 20s
+
+  # ----- Services -----
+
+  commodity-service:
+    <<: *service
+    build:
+      context: .
+      args: { MODULE: commodity-service }
+    image: gti/commodity-service:1.0.0
+    environment:
+      <<: *java-env
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-gti}
+      DB_USER: ${POSTGRES_USER:-gti}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      discovery-server: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081' || exit 1"]
+      interval: 5s
+      retries: 30
+      start_period: 30s
+
+  rag-service:
+    <<: *service
+    build:
+      context: .
+      args: { MODULE: rag-service }
+    image: gti/rag-service:1.0.0
+    environment:
+      <<: *java-env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?set GEMINI_API_KEY in .env}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      QDRANT_HOST: qdrant
+      RAG_MANIFEST_PATH: /data/manifest.json
+      RAG_UPLOADS_PATH: /data/uploads
+      RAG_SIMILARITY_THRESHOLD: ${RAG_SIMILARITY_THRESHOLD:-0.55}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-gti_documents}
+    volumes:
+      - ragdata:/data
+    depends_on:
+      discovery-server: { condition: service_healthy }
+      qdrant: { condition: service_started }
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8084' || exit 1"]
+      interval: 5s
+      retries: 30
+      start_period: 30s
+
+  assistant-service:
+    <<: *service
+    build:
+      context: .
+      args: { MODULE: assistant-service }
+    image: gti/assistant-service:1.0.0
+    environment:
+      <<: *java-env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?set GEMINI_API_KEY in .env}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
+      COMMODITY_MCP_URL: http://commodity-service:8081
+    depends_on:
+      discovery-server: { condition: service_healthy }
+      commodity-service: { condition: service_healthy }
+      rag-service: { condition: service_healthy }
+
+  gateway-service:
+    <<: *service
+    build:
+      context: .
+      args: { MODULE: gateway-service }
+    image: gti/gateway-service:1.0.0
+    environment:
+      <<: *java-env
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-}
+      GATEWAY_ALLOWED_ORIGINS: ${GATEWAY_ALLOWED_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8080:8080"                # the only public entry point
+    depends_on:
+      discovery-server: { condition: service_healthy }
+
+networks:
+  gti-net:
+    driver: bridge
+
+volumes:
+  pgdata:
+  qdrantdata:
+  ragdata:
