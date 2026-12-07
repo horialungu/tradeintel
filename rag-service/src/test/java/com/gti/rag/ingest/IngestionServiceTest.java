@@ -207,4 +207,20 @@ class IngestionServiceTest {
         assertThat(report.failures()).singleElement().asString().contains("copper.txt");
         assertThat(manifest.find(r.docId())).isPresent();   // the existing index is left untouched
     }
+
+    @Test
+    void afterAnUpdateTheChunkCountMatchesTheNewContent() {
+        service.ingest("copper.txt", file("first"), META);
+        Result v2 = service.ingest("copper.txt", file("second"), META);
+
+        ArgumentCaptor<List<Document>> added = ArgumentCaptor.forClass(List.class);
+        verify(store, times(2)).add(added.capture());
+        int expected = added.getAllValues().get(1).size();   // chunks written for the second version
+
+        ManifestStore.Entry e = manifest.find(v2.docId()).orElseThrow();
+        assertThat(v2.chunks()).isEqualTo(expected);
+        assertThat(e.chunkCount()).isEqualTo(expected);
+        assertThat(e.chunkIds()).hasSize(expected);
+        assertThat(manifest.all()).hasSize(1);               // the update replaced the entry, it did not add one
+    }
 }
