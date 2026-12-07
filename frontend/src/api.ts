@@ -1,8 +1,11 @@
-// Thin client for the gateway. In development the Vite proxy adds the API key. If the gateway still answers 401,
-// the user can type a key (kept in localStorage, never in the bundle).
-export const getKey = () => localStorage.getItem('gti-api-key') ?? ''
-export const setKey = (k: string) => localStorage.setItem('gti-api-key', k)
+// Thin client for the gateway. The login token lives in sessionStorage: it is gone when the tab is closed and it is
+// never part of the JavaScript bundle.
+const TOKEN_KEY = 'gti-token'
+export const getToken = () => sessionStorage.getItem(TOKEN_KEY)
+export const setToken = (t: string | null) => (t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY))
 
+export interface Session { token: string; tokenType: string; username: string; role: 'USER' | 'ADMIN'; expiresAt: string }
+export interface Me { username: string; role: 'USER' | 'ADMIN' }
 export interface Commodity { id: number; slug: string; name: string; category: string; symbol: string; unit: string; description: string; hsCode: string }
 export interface PricePoint { date: string; price: number | null }
 export interface PriceSeries { commodity: string; currency: string | null; unit: string; frequency: string | null; source: string | null; from: string | null; to: string | null; observations: number; missing: number; points: PricePoint[] }
@@ -15,22 +18,24 @@ export interface ChatResponse { sessionId: string; answer: string; sources: Sour
 export interface ManifestEntry { docId: string; fileName: string; title: string; checksum: string; version: number; ingestedAt: string; embeddingModel: string; chunkCount: number; metadata: Record<string, string> }
 export interface IngestResult { docId: string; status: string; version: number; chunks: number; message: string }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function call<T>(path: string, init: RequestInit = {}, authenticated = true): Promise<T> {
   const headers = new Headers(init.headers)
-  if (getKey()) headers.set('X-API-Key', getKey())
+  const token = getToken()
+  if (authenticated && token) headers.set('Authorization', `Bearer ${token}`)
   const res = await fetch(path, { ...init, headers })
   if (!res.ok) {
     let msg = res.statusText
     try { msg = (await res.json()).message ?? msg } catch { /* not JSON */ }
-    if (res.status === 401) {
-      msg = 'Unauthorized: set the correct API key (top right).'
+    if (res.status === 401 && authenticated) {
+      // the token is missing, expired or invalid: the app returns to the login page
       window.dispatchEvent(new Event('gti-unauthorized'))
+      msg = 'Your session has ended. Please sign in again.'
     }
-    throw new Error(`${res.status}: ${msg}`)
+    if (res.status === 403) msg = 'You do not have permission to do that (administrators only).'
+    throw new Error(msg)
   }
   return res.json() as Promise<T>
 }
-
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 const qs = (o: Record<string, string | number | undefined>) => {
   const p = new URLSearchParams()
@@ -40,6 +45,9 @@ const qs = (o: Record<string, string | number | undefined>) => {
 }
 
 export const api = {
+  login: (username: string, password: string) => call<Session>('/api/auth/login', json({ username, password }), false),
+  register: (username: string, password: string) => call<Me>('/api/auth/register', json({ username, password }), false),
+  me: () => call<Me>('/api/auth/me'),
   commodities: () => call<Commodity[]>('/api/commodities'),
   commodity: (key: string) => call<Commodity>(`/api/commodities/${key}`),
   prices: (key: string, from?: string, to?: string) => call<PriceSeries>(`/api/commodities/${key}/prices${qs({ from, to })}`),

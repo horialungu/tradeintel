@@ -1,24 +1,20 @@
-import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import { getKey, setKey } from './api'
-import Dashboard from './pages/Dashboard'
+import { useAuth } from './auth'
+import { Logo } from './components/Logo'
+import Assistant from './pages/Assistant'
 import Commodities from './pages/Commodities'
 import CommodityDetails from './pages/CommodityDetails'
-import GlobalTrade from './pages/GlobalTrade'
-import MarketAnalysis from './pages/MarketAnalysis'
-import Assistant from './pages/Assistant'
+import Dashboard from './pages/Dashboard'
 import Documents from './pages/Documents'
-import { Logo } from './components/Logo'
+import GlobalTrade from './pages/GlobalTrade'
+import Login from './pages/Login'
+import MarketAnalysis from './pages/MarketAnalysis'
 
 export default function App() {
-  const [key, setKeyState] = useState(getKey())
-  // The key box is only needed when the gateway rejects a request (e.g. a build served without the dev proxy).
-  const [needKey, setNeedKey] = useState(false)
-  useEffect(() => {
-    const show = () => setNeedKey(true)
-    window.addEventListener('gti-unauthorized', show)
-    return () => window.removeEventListener('gti-unauthorized', show)
-  }, [])
+  const { user, loading, logout } = useAuth()
+
+  if (loading) return <div className="auth-page"><div className="loading"><span className="spinner" />Loading…</div></div>
+  if (!user) return <Login />
 
   return (
     <div className="app">
@@ -38,12 +34,14 @@ export default function App() {
             <NavLink to="/assistant">AI Assistant</NavLink>
             <NavLink to="/documents">Documents</NavLink>
           </nav>
-          {needKey && (
-            <input
-              className="key" type="password" placeholder="API key" value={key}
-              onChange={(e) => { setKeyState(e.target.value); setKey(e.target.value) }}
-            />
-          )}
+          <div className="user-chip">
+            <span className="avatar-sm">{user.username.slice(0, 1).toUpperCase()}</span>
+            <span className="who">
+              <strong>{user.username}</strong>
+              <span className={`role ${user.role.toLowerCase()}`}>{user.role === 'ADMIN' ? 'Administrator' : 'User'}</span>
+            </span>
+            <button className="ghost" onClick={logout}>Sign out</button>
+          </div>
         </div>
       </header>
       <main>

@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { api } from '../api'
+import { useAuth } from '../auth'
 import { useLoad } from '../components/useLoad'
 import { PageHead, Status } from '../components/Status'
 
 export default function Documents() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'ADMIN'
   const [refresh, setRefresh] = useState(0)
   const docs = useLoad(() => api.documents(), [refresh])
   const [message, setMessage] = useState<string | null>(null)
@@ -40,6 +43,10 @@ export default function Documents() {
   return (
     <>
       <PageHead title="Document Library" subtitle="Upload PDF, DOCX or TXT files. They are chunked, embedded and indexed so the assistant can cite them." />
+      {!isAdmin && (
+        <div className="alert warn">Only administrators can add or remove documents. You can browse what is indexed and ask the assistant about it.</div>
+      )}
+      {isAdmin && (
       <form className="upload" onSubmit={upload}>
         <input type="file" name="file" accept=".pdf,.docx,.txt" />
         <label>Title<input name="title" placeholder="Optional" /></label>
@@ -50,6 +57,7 @@ export default function Documents() {
         <label>Year<input name="publicationYear" placeholder="e.g. 2024" /></label>
         <button disabled={busy}>{busy ? 'Indexing…' : 'Upload and index'}</button>
       </form>
+      )}
       {message && <div className="alert ok">{message}</div>}
       {error && <div className="alert error">{error}</div>}
 
@@ -59,7 +67,7 @@ export default function Documents() {
       {list.length > 0 && (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>File</th><th>Commodity</th><th className="num">Version</th><th className="num">Chunks</th><th>Indexed at</th><th>Embedding model</th><th /></tr></thead>
+            <thead><tr><th>File</th><th>Commodity</th><th className="num">Version</th><th className="num">Chunks</th><th>Indexed at</th><th>Embedding model</th>{isAdmin && <th />}</tr></thead>
             <tbody>
               {list.map((d) => (
                 <tr key={d.docId}>
@@ -68,7 +76,7 @@ export default function Documents() {
                   <td className="num">{d.version}</td><td className="num">{d.chunkCount}</td>
                   <td>{d.ingestedAt.slice(0, 19).replace('T', ' ')}</td>
                   <td><span className="chip">{d.embeddingModel}</span></td>
-                  <td><button className="danger" onClick={() => void remove(d.docId, d.fileName)}>Delete</button></td>
+                  {isAdmin && <td><button className="danger" onClick={() => void remove(d.docId, d.fileName)}>Delete</button></td>}
                 </tr>
               ))}
             </tbody>
