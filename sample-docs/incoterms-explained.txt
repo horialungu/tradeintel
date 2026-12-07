@@ -1,0 +1,13 @@
+Incoterms in international trade
+
+Incoterms are standard trade terms published by the International Chamber of Commerce. They state who arranges and pays for transport and insurance, and where the risk passes from seller to buyer.
+
+FOB (Free on Board). The seller delivers the goods on board the vessel named by the buyer at the named port of shipment. The risk passes to the buyer once the goods are on board. FOB is used for sea and inland waterway transport only.
+
+CIF (Cost, Insurance and Freight). The seller pays the cost of transport and minimum insurance to the named port of destination, but the risk passes to the buyer when the goods are loaded on the vessel at the port of shipment.
+
+EXW (Ex Works). The seller makes the goods available at their own premises. The buyer bears almost all costs and risks from that point.
+
+DAP (Delivered at Place). The seller delivers the goods, ready for unloading, at the named place of destination and bears the risk until then. Import clearance is the buyer's responsibility.
+
+The chosen Incoterm should be written in the sales contract together with the named place, for example FOB Constanta.

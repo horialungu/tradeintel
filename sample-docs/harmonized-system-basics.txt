@@ -1,0 +1,9 @@
+The Harmonized System (HS) for classifying goods
+
+The Harmonized System is an international nomenclature for classifying traded products, maintained by the World Customs Organization. Customs authorities use it to apply tariffs and to compile trade statistics.
+
+Structure. An HS code has a 2-digit chapter, a 4-digit heading and a 6-digit subheading. These first six digits are the same in all countries that use the system. Countries add further digits for their own national tariff and statistical needs.
+
+Examples of headings used in commodity trade: 7108 covers gold in unwrought or semi-manufactured forms, 7403 covers refined copper and copper alloys, 2709 covers crude petroleum oils, 1001 covers wheat and meslin, and 1201 covers soya beans.
+
+A single commodity can map to more than one code, depending on its form, purity and processing. Importers and exporters should confirm the code with the customs authority of the destination country, because an incorrect classification can lead to the wrong duty, delays or penalties.
