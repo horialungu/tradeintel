@@ -12,7 +12,7 @@ wheat, corn, soybeans, aluminum): price history, import/export flows, and an AI 
 
 ```
 React (Vite, :5173)
-      |  /api/**   header X-API-Key
+      |  /api/**   header Authorization: Bearer <JWT>
       v
 API Gateway :8080 (Spring Cloud Gateway)  ---- Eureka :8761 (service discovery)
       |  routes by path, resolved through Eureka (lb://)
@@ -24,7 +24,8 @@ API Gateway :8080 (Spring Cloud Gateway)  ---- Eureka :8761 (service discovery)
 | Service | Responsibility |
 |---|---|
 | `discovery-server` | Eureka registry |
-| `gateway-service` | Single entry point, routes, CORS, API-key check |
+| `gateway-service` | Single entry point, routes, CORS, **JWT verification and role checks** |
+| `user-service` | Accounts (BCrypt-hashed passwords), login, registration, JWT issuing |
 | `commodity-service` | Commodity catalog, prices, trade flows (JPA + PostgreSQL). Publishes the same data as 4 MCP tools |
 | `rag-service` | Upload, text extraction, chunking, embeddings, Qdrant, retrieval pipeline, manifest |
 | `assistant-service` | Orchestrates one question: document retrieval + MCP tools + Gemini, returns answer, sources, warnings |
@@ -70,10 +71,10 @@ Prerequisites: Java 21, Maven 3.9, Docker Desktop, Node 20+, a free Gemini API k
 (<https://aistudio.google.com/apikey>).
 
 ```powershell
-cp .env.example .env        # set GEMINI_API_KEY, POSTGRES_PASSWORD, GATEWAY_API_KEY
+cp .env.example .env        # set GEMINI_API_KEY, POSTGRES_PASSWORD, JWT_SECRET, ADMIN_PASSWORD
 docker compose up --build -d
 docker compose ps
-cd frontend; npm install; npm run dev     # http://localhost:5173 ; paste GATEWAY_API_KEY in the top-right box
+cd frontend; npm install; npm run dev     # http://localhost:5173 ; sign in as ADMIN_USERNAME / ADMIN_PASSWORD, or create an account
 ```
 
 Then open **Documents**, upload the files in `sample-docs/` (set commodity, e.g. `copper`), and ask the assistant:
@@ -85,7 +86,29 @@ Without Docker for the Java services: start `postgres` and `qdrant` with compose
 Useful URLs: Eureka <http://localhost:8761>, Qdrant dashboard <http://localhost:6333/dashboard>,
 metrics `/actuator/prometheus` on every service.
 
-## API (through the gateway, header `X-API-Key`)
+## Accounts and roles
+
+- Anyone can **create an account** (role `USER`) on the sign-in page. The **administrator** (`ADMIN`) is created on first
+  start from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`.
+- Login returns a signed **JWT** (HS256, 2 hours by default, secret in `JWT_SECRET`). The browser keeps it in
+  `sessionStorage` and sends it as `Authorization: Bearer <token>`.
+- The **gateway** verifies the token on every `/api/**` call (401 if missing, expired, tampered or signed with another
+  algorithm) and enforces roles (403): only `ADMIN` can upload, delete, re-index, reconcile, inspect chunks and run the
+  evaluation. `USER` can browse data, read the document list and use the assistant.
+- Identity headers (`X-User-Name`, `X-User-Role`) are set by the gateway from the verified token; client-sent copies are discarded.
+- Passwords: 8-72 characters, stored with BCrypt. Login errors do not reveal whether a username exists, and 5 failed
+  attempts lock that username for 5 minutes.
+
+## API (through the gateway, header `Authorization: Bearer <token>`)
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/register` | public | Create a `USER` account |
+| POST | `/api/auth/login` | public | Returns the JWT |
+| GET | `/api/auth/me` | signed in | Current user and role |
+
+Everything below needs a signed-in user; document changes, `reconcile`, `chunks`, `reindex` and `eval` need `ADMIN`.
+
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -145,7 +168,7 @@ faithfulness metric yet.
 ```powershell
 mvn test
 ```
-82 tests (commodity 7, rag 62, assistant 13): REST and failure paths (H2, no Docker), chunker, upload validation,
+108 tests (commodity 7, rag 62, assistant 13, user 15, gateway 11): accounts and JWT (registration rules, duplicate usernames, no username enumeration, lockout, expired / tampered / alg-none / foreign-issuer tokens), gateway access rules (401, 403, spoofed identity headers),  REST and failure paths (H2, no Docker), chunker, upload validation,
 PDF extraction on generated PDFs (table, **two columns**, corrupt file), query normalization (21 cases incl. a
 ReDoS-style input), filters, fusion, rerank parsing, ingestion idempotency / atomic replacement / failure rollback /
 delete / re-index / missing original, reconciliation drift and orphans, assistant orchestration (PII masking incl.
@@ -156,8 +179,9 @@ Integration checks against the real stack (Docker, Gemini, Qdrant) were done by 
 
 ## Security notes
 
-- Secrets only in `.env` (git-ignored); only `.env.example` is committed. The API key is typed in the UI, not bundled.
-- Gateway API-key check (constant-time comparison) on `/api/**`; Eureka, Postgres and Qdrant are bound to localhost.
+- Secrets only in `.env` (git-ignored); only `.env.example` is committed. No credential is bundled in the frontend.
+- JWT verification and role checks at the gateway on `/api/**`; Eureka, Postgres and Qdrant are bound to localhost.
+- The JWT secret must be at least 32 bytes: the gateway and user-service refuse to start otherwise.
 - Uploads validated by extension, size and magic bytes; metadata values validated; file names restricted.
 - Retrieval filters are parsed into a whitelisted object; raw strings never reach the vector store as filter syntax.
 - Documents and conversation history are wrapped as data in the prompt; the system prompt forbids following them.
@@ -175,7 +199,7 @@ Integration checks against the real stack (Docker, Gemini, Qdrant) were done by 
   (no OCR), will not extract cleanly.
 - Rerank is done by the LLM instead of a Cohere/cross-encoder model. Average answer latency with expansion + rerank is
   about 3.4 s for retrieval alone, above a 2 s target.
-- Authentication is a shared API key at the gateway, **not JWT/RBAC**; there is no per-organisation tenant isolation
+- Accounts have two roles (USER, ADMIN) and there is no password reset, e-mail verification or token revocation (a token is valid until it expires); there is no per-organisation tenant isolation
   beyond metadata filters.
 - No dynamic ingestion (web pages, webhook, file watcher) and no document version history (an update replaces the old
   chunks; `version` is a counter).
