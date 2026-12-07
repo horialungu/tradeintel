@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { api, type Commodity } from '../api'
 import { useLoad } from '../components/useLoad'
+import { SHOW_EXTRAS } from '../features'
 import { PageHead, Status } from '../components/Status'
 
 export default function Dashboard() {
@@ -13,11 +14,11 @@ export default function Dashboard() {
   }, {})
   return (
     <>
-      <PageHead title="Dashboard" subtitle="Ten strategic commodities: price history, trade flows and an AI assistant that cites its sources." />
+      <PageHead title="Dashboard" subtitle={SHOW_EXTRAS ? 'Ten strategic commodities: price history, trade flows and an AI assistant that cites its sources.' : 'Ten strategic commodities: price history, trade flows and a searchable library of documents with cited sources.'} />
       <div className="kpis">
         <div className="kpi"><div className="label">Commodities tracked</div><div className="value">{data.length || '—'}</div><div className="sub">across {Object.keys(byCategory).length} categories</div></div>
         <div className="kpi"><div className="label">Indexed documents</div><div className="value">{docs.data ? docs.data.length : '—'}</div><div className="sub">searchable with citations</div></div>
-        <div className="kpi"><div className="label">Market-data tools</div><div className="value">4</div><div className="sub">exposed over MCP</div></div>
+        {SHOW_EXTRAS && <div className="kpi"><div className="label">Market-data tools</div><div className="value">4</div><div className="sub">exposed over MCP</div></div>}
         <div className="kpi"><div className="label">Data source</div><div className="value" style={{ fontSize: '1.05rem', marginTop: '.5rem' }}>Synthetic sample</div><div className="sub">monthly, 2020 – 2024</div></div>
       </div>
       <Status loading={list.loading} error={list.error} />

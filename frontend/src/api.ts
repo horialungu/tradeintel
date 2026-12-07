@@ -16,6 +16,10 @@ export interface Comparison { a: SeriesSummary; b: SeriesSummary; warnings: stri
 export interface Source { docId: string; title: string; source: string; version: number; pageFrom: number | null; pageTo: number | null; header: string; snippet: string }
 export interface ChatResponse { sessionId: string; answer: string; sources: Source[]; marketDataUsed: boolean; toolCalls: string[]; grounded: boolean; warnings: string[] }
 export interface ManifestEntry { docId: string; fileName: string; title: string; checksum: string; version: number; ingestedAt: string; embeddingModel: string; chunkCount: number; metadata: Record<string, string> }
+export interface Passage { docId: string; title: string; source: string; version: number | null; pageFrom: number | null; pageTo: number | null; chunkFrom: number; chunkTo: number; score: number; header: string; text: string }
+export interface SearchResult { query: string; normalizedQuery: string; queriesUsed: string[]; grounded: boolean; bestScore: number; passages: Passage[]; warnings: string[]; latencyMs: number }
+export interface Reconciliation { documentsInManifest: number; documentsInVectorStore: number; drift: { docId: string; fileName: string; expectedChunks: number; actualChunks: number }[]; orphanDocIds: string[]; zeroDrift: boolean }
+export interface ReindexReport { considered: number; reindexed: number; failures: string[] }
 export interface IngestResult { docId: string; status: string; version: number; chunks: number; message: string }
 
 async function call<T>(path: string, init: RequestInit = {}, authenticated = true): Promise<T> {
@@ -57,5 +61,9 @@ export const api = {
   chat: (body: { sessionId?: string; question: string; filters?: Record<string, unknown> }) => call<ChatResponse>('/api/ai/chat', json(body)),
   documents: () => call<ManifestEntry[]>('/api/documents'),
   upload: (form: FormData) => call<IngestResult>('/api/documents', { method: 'POST', body: form }),
+  search: (query: string) => call<SearchResult>('/api/rag/search', json({ query })),
+  reconcile: () => call<Reconciliation>('/api/documents/reconcile'),
+  reindex: (force = false) => call<ReindexReport>(`/api/documents/reindex?force=${force}`, { method: 'POST' }),
+  chunks: (docId: string, limit = 20) => call<Record<string, unknown>[]>(`/api/documents/${docId}/chunks?limit=${limit}`),
   remove: (docId: string) => call<{ message: string }>(`/api/documents/${docId}`, { method: 'DELETE' }),
 }

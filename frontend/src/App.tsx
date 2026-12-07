@@ -1,6 +1,8 @@
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth'
 import { Logo } from './components/Logo'
+import { SHOW_EXTRAS } from './features'
+import Search from './pages/Search'
 import Assistant from './pages/Assistant'
 import Commodities from './pages/Commodities'
 import CommodityDetails from './pages/CommodityDetails'
@@ -31,7 +33,8 @@ export default function App() {
             <NavLink to="/commodities">Commodities</NavLink>
             <NavLink to="/trade">Global Trade</NavLink>
             <NavLink to="/analysis">Market Analysis</NavLink>
-            <NavLink to="/assistant">AI Assistant</NavLink>
+            <NavLink to="/search">Document Search</NavLink>
+            {SHOW_EXTRAS && <NavLink to="/assistant">AI Assistant</NavLink>}
             <NavLink to="/documents">Documents</NavLink>
           </nav>
           <div className="user-chip">
@@ -50,14 +53,16 @@ export default function App() {
           <Route path="/commodities/:slug" element={<CommodityDetails />} />
           <Route path="/trade" element={<GlobalTrade />} />
           <Route path="/analysis" element={<MarketAnalysis />} />
-          <Route path="/assistant" element={<Assistant />} />
+          <Route path="/search" element={<Search />} />
+          {SHOW_EXTRAS && <Route path="/assistant" element={<Assistant />} />}
+          <Route path="*" element={<Navigate to="/" replace />} />
           <Route path="/documents" element={<Documents />} />
         </Routes>
       </main>
       <footer className="bottom">
         <div>
-          <span>Global Trade Intelligence · Spring Boot · Spring AI · MCP · Qdrant</span>
-          <span>Answers are grounded in indexed documents and market-data tools</span>
+          <span>{SHOW_EXTRAS ? 'Global Trade Intelligence · Spring Boot · Spring AI · MCP · Qdrant' : 'Global Trade Intelligence · Spring Boot · Spring AI · Qdrant'}</span>
+          <span>{SHOW_EXTRAS ? 'Answers are grounded in indexed documents and market-data tools' : 'Search results are grounded in the indexed documents'}</span>
         </div>
       </footer>
     </div>
